@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7ef">
+  <title>CropWise | Crop recommendation</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="CropWise home">
+        <span class="brand-mark" aria-hidden="true">✳</span>
+        <span>CropWise</span>
+      </a>
+      <span class="dataset-note"><span class="status-dot"></span> Dataset model ready</span>
+    </header>
+
+    <section class="intro">
+      <p class="eyebrow">A data-guided starting point</p>
+      <h1>Find a crop that fits<br><span>your field.</span></h1>
+      <p class="intro-copy">Enter your soil nutrients and local conditions to see which crop best matches the examples in the dataset.</p>
+    </section>
+
+    <section class="workspace" aria-label="Crop recommendation tool">
+      <form class="input-card" method="post" action="/">
+        <div class="card-heading">
+          <div>
+            <p class="section-kicker">FIELD CONDITIONS</p>
+            <h2>Your measurements</h2>
+          </div>
+          <span class="step-badge">01</span>
+        </div>
+        <p class="form-help">Use lab or local measurements. Values must fall within the dataset's observed range.</p>
+
+        <div class="field-grid">
+          {% for feature in features %}
+          <div class="field">
+            <label for="{{ feature }}">{{ feature_labels[feature] }}</label>
+            <div class="input-wrap">
+              <input
+                id="{{ feature }}"
+                name="{{ feature }}"
+                type="number"
+                step="any"
+                min="{{ feature_ranges[feature][0] }}"
+                max="{{ feature_ranges[feature][1] }}"
+                value="{{ values.get(feature, '') }}"
+                placeholder="{{ '%.2f'|format((feature_ranges[feature][0] + feature_ranges[feature][1]) / 2) }}"
+                required
+              >
+              <span class="range-hint">{{ '%.1f'|format(feature_ranges[feature][0]) }}–{{ '%.1f'|format(feature_ranges[feature][1]) }}</span>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        {% if error %}
+        <div class="message error" role="alert">{{ error }}</div>
+        {% endif %}
+
+        <button class="submit-button" type="submit">
+          <span>Get crop recommendation</span>
+          <span aria-hidden="true">→</span>
+        </button>
+        <p class="privacy-note">Your measurements stay in this app and are not saved.</p>
+      </form>
+
+      <aside class="result-card" aria-live="polite">
+        {% if result %}
+        <div class="result-content">
+          <div class="result-icon" aria-hidden="true">✳</div>
+          <p class="section-kicker light">YOUR TOP MATCH</p>
+          <h2 class="crop-name">{{ result.crop|title }}</h2>
+          <p class="result-description">This crop is the closest match to the conditions you entered.</p>
+          <div class="confidence-row">
+            <span>Model confidence</span>
+            <strong>{{ '%.1f'|format(result.confidence) }}%</strong>
+          </div>
+          <div class="confidence-track" role="img" aria-label="Model confidence {{ '%.1f'|format(result.confidence) }} percent">
+            <span style="width: {{ result.confidence }}%"></span>
+          </div>
+          <div class="alternatives">
+            <p class="alternatives-title">Also worth comparing</p>
+            {% for alternative in result.alternatives %}
+            <div class="alternative">
+              <span>{{ alternative.crop|title }}</span>
+              <span>{{ '%.1f'|format(alternative.confidence) }}%</span>
+            </div>
+            {% endfor %}
+          </div>
+          <p class="disclaimer">This is a model suggestion, not a guarantee of yield. Consider local climate, season, water access, and advice from an agricultural expert.</p>
+        </div>
+        {% else %}
+        <div class="empty-result">
+          <div class="empty-art" aria-hidden="true">
+            <span class="sun"></span>
+            <span class="hill hill-back"></span>
+            <span class="hill hill-front"></span>
+            <span class="sprout">✳</span>
+          </div>
+          <p class="section-kicker light">YOUR RESULT</p>
+          <h2>Your recommendation<br>will grow here.</h2>
+          <p>Fill in the measurements to get the best matching crop and two alternatives.</p>
+          <div class="model-note">
+            <span>Holdout validation accuracy</span>
+            <strong>{{ '%.1f'|format(validation_accuracy) }}%</strong>
+          </div>
+        </div>
+        {% endif %}
+      </aside>
+    </section>
+
+    <footer class="footer">
+      <span>CropWise <span aria-hidden="true">·</span> Crop recommendation demo</span>
+      <span>Trained on 2,200 labeled examples across 22 crops</span>
+    </footer>
+  </main>
+</body>
+</html>
